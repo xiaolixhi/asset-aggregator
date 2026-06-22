@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资产聚合平台 - 认证</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .auth-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            width: 400px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <h1>资产聚合平台</h1>
+        <div class="form-group">
+            <label for="token">访问 Token</label>
+            <input type="text" id="token" placeholder="请输入访问 Token">
+        </div>
+        <button onclick="login()">登录</button>
+        <div class="error" id="error">Token 无效，请重新输入</div>
+    </div>
+
+    <script>
+        function login() {
+            const token = document.getElementById('token').value;
+            if (token) {
+                // 先验证 token 是否有效
+                fetch('/api/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    }
+                }).then(response => response.json())
+                  .then(data => {
+                      if (data.success) {
+                          // 存储到 sessionStorage（比 localStorage 更安全）
+                          sessionStorage.setItem('access_token', token);
+                          // 跳转到 dashboard，传递 token 参数
+                          window.location.href = '/dashboard?token=' + encodeURIComponent(token);
+                      } else {
+                          document.getElementById('error').style.display = 'block';
+                      }
+                  }).catch(() => {
+                      document.getElementById('error').style.display = 'block';
+                  });
+            }
+        }
+
+        // 回车登录
+        document.getElementById('token').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>

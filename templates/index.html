@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>资产聚合平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+        h1 {
+            text-align: center;
+        }
+        .search-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        .platforms {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .platforms label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button.secondary {
+            background: #6c757d;
+        }
+        .results-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        .platform-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .platform-fofa {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .platform-hunter {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        .platform-quake {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        /* 可点击字段样式 */
+        .clickable {
+            cursor: pointer;
+            color: #1976d2;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+        }
+        .clickable:hover {
+            color: #0d47a1;
+            background: #e3f2fd;
+            border-radius: 3px;
+        }
+        /* 主机链接样式 */
+        td a {
+            color: #1976d2;
+            text-decoration: underline;
+        }
+        td a:hover {
+            color: #0d47a1;
+        }
+        /* 确认框样式 */
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-overlay.active {
+            display: flex;
+        }
+        .confirm-box {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            min-width: 350px;
+            max-width: 450px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .confirm-box .icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        .confirm-box .message {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .confirm-box .value {
+            font-size: 14px;
+            color: #666;
+            background: #f5f5f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            word-break: break-all;
+        }
+        .confirm-box .buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .confirm-box .buttons button {
+            padding: 10px 24px;
+            font-size: 14px;
+        }
+        .confirm-box .buttons .btn-cancel {
+            background: #6c757d;
+        }
+        .confirm-box .buttons .btn-confirm {
+            background: #dc3545;
+        }
+        .confirm-box .buttons .btn-confirm:hover {
+            background: #c82333;
+        }
+        .sidebar {
+            position: fixed;
+            right: -400px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            transition: right 0.3s;
+            overflow-y: auto;
+            z-index: 999;
+        }
+        .sidebar.open {
+            right: 0;
+        }
+        .sidebar-left {
+            position: fixed;
+            left: -400px;
+            top: 0;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            transition: left 0.3s;
+            overflow-y: auto;
+            z-index: 999;
+        }
+        .sidebar-left.open {
+            left: 0;
+        }
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 998;
+            pointer-events: auto;
+        }
+        .overlay.active {
+            display: block;
+        }
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .close-btn:hover {
+            color: #333;
+        }
+        .excluded-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .folder-container {
+            margin-bottom: 5px;
+        }
+        .folder-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .folder-item:hover {
+            background: #e9ecef;
+        }
+        .folder-item .folder-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            cursor: pointer;
+        }
+        .folder-item .folder-arrow {
+            font-size: 10px;
+            width: 12px;
+            text-align: center;
+            color: #666;
+        }
+        .folder-item .folder-actions {
+            display: flex;
+            gap: 5px;
+        }
+        .folder-queries {
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+            padding: 5px;
+            margin-top: -5px;
+            margin-bottom: 5px;
+        }
+        .folder-queries .query-item {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .folder-queries .query-item:last-child {
+            border-bottom: none;
+        }
+        .folder-item .folder-actions button {
+            padding: 2px 6px;
+            font-size: 11px;
+        }
+        .query-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        .query-item .query-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .query-item .query-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        .query-item .query-actions button {
+            padding: 2px 6px;
+            font-size: 11px;
+        }
+        .delete-btn {
+            padding: 4px 8px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .delete-btn:hover {
+            background: #c82333;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .error-msg {
+            color: #dc3545;
+            padding: 10px;
+            background: #f8d7da;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .warning-msg {
+            color: #856404;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #28a745;
+            color: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 2000;
+            display: none;
+        }
+        .toast.show {
+            display: block;
+            animation: fadeInOut 2s ease-in-out;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(-20px); }
+            10% { opacity: 1; transform: translateY(0); }
+            90% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-20px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>资产聚合平台</h1>
+        </header>
+
+        <div class="search-box">
+            <div class="search-row">
+                <input type="text" id="query" placeholder="输入搜索语句，例如：domain=&quot;example.com&quot;">
+                <button onclick="search()">搜索</button>
+                <button class="secondary" onclick="saveCurrentQuery()">保存语句</button>
+                <button class="secondary" onclick="toggleQueriesSidebar()">语句管理</button>
+                <button class="secondary" onclick="toggleSidebar()">排除管理</button>
+                <button class="secondary" onclick="toggleEmailSettings()">邮件设置</button>
+                <button class="secondary" onclick="toggleSchedulerSettings()">定时任务</button>
+            </div>
+
+            <!-- 批量执行时显示的平台查询框 -->
+            <div id="platformQueries" style="display: none; margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 5px;">
+                <h4 style="margin-bottom: 10px; color: #666;">批量执行的查询语句（可编辑）</h4>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #1976d2;">FOFA:</label>
+                    <textarea id="fofaQuery" rows="2" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; background: #fff; font-size: 12px; resize: vertical;"></textarea>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #388e3c;">Hunter:</label>
+                    <textarea id="hunterQuery" rows="2" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; background: #fff; font-size: 12px; resize: vertical;"></textarea>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #f57c00;">Quake:</label>
+                    <textarea id="quakeQuery" rows="2" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; background: #fff; font-size: 12px; resize: vertical;"></textarea>
+                </div>
+                <button onclick="executePlatformQueries()" style="width: 100%; background: #28a745;">执行修改后的语句</button>
+            </div>
+
+            <div class="platforms">
+                <label>
+                    <input type="checkbox" id="fofa" checked> FOFA
+                </label>
+                <label>
+                    <input type="checkbox" id="hunter" checked> Hunter
+                </label>
+                <label>
+                    <input type="checkbox" id="quake" checked> Quake
+                </label>
+                <label style="margin-left: 20px;">
+                    每页数量:
+                    <select id="pageSize" style="padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="100">100</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                    </select>
+                </label>
+                <label>
+                    页码:
+                    <input type="number" id="page" value="1" min="1" style="width: 60px; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                </label>
+                <label>
+                    <input type="checkbox" id="fetchAll"> 自动翻页（获取所有结果）
+                </label>
+                <label>
+                    最大页数:
+                    <input type="number" id="maxPages" value="10" min="1" max="100" style="width: 60px; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                </label>
+            </div>
+        </div>
+
+        <div class="results-container">
+            <div class="results-header">
+                <h3>搜索结果 (获取: <span id="fetchedCount">0</span>, 过滤后: <span id="resultCount">0</span>)</h3>
+                <div>
+                    <button class="secondary" onclick="refreshResults()" style="margin-right: 10px; background: #28a745;">刷新</button>
+                    <button class="secondary" onclick="showCompanyExclude()" style="margin-right: 10px;">排除公司</button>
+                    <button class="secondary" onclick="exportResults()">导出</button>
+                </div>
+            </div>
+            <div id="results">
+                <p class="loading">请输入搜索条件开始搜索</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公司名称排除对话框 -->
+    <div class="confirm-overlay" id="companyExcludeOverlay">
+        <div class="confirm-box">
+            <div class="icon">🏢</div>
+            <div class="message">排除公司名称</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">公司名称关键词:</label>
+                <input type="text" id="companyName" placeholder="例如: 招商银行、腾讯、阿里巴巴" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                <p style="font-size: 12px; color: #666; margin-top: 5px;">输入的关键词将匹配所有标题中包含该词的资产</p>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeCompanyExclude()">取消</button>
+                <button class="btn-confirm" onclick="confirmCompanyExclude()">确认排除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批量移动对话框 -->
+    <div class="confirm-overlay" id="batchMoveOverlay">
+        <div class="confirm-box">
+            <div class="icon">📂</div>
+            <div class="message">批量移动到文件夹</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">选择目标文件夹:</label>
+                <select id="batchMoveToFolder" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                    <option value="">未分组</option>
+                </select>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeBatchMove()">取消</button>
+                <button class="btn-confirm" onclick="confirmBatchMove()">确认移动</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认排除对话框 -->
+    <div class="confirm-overlay" id="confirmOverlay">
+        <div class="confirm-box">
+            <div class="icon">🚫</div>
+            <div class="message" id="confirmMessage">确认排除？</div>
+            <div class="value" id="confirmValue"></div>
+            <div id="ipExcludeOptions" style="display: none; margin: 15px 0; text-align: left;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="radio" name="ipExcludeType" value="single" checked>
+                    <span>排除单个 IP</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px;">
+                    <input type="radio" name="ipExcludeType" value="range">
+                    <span>排除 IP 段 (例如: 103.236.84.*)</span>
+                </label>
+            </div>
+            <div id="domainExcludeOptions" style="display: none; margin: 15px 0; text-align: left;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="radio" name="domainExcludeType" value="single" checked>
+                    <span>排除单个域名</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px;">
+                    <input type="radio" name="domainExcludeType" value="wildcard">
+                    <span>排除所有子域名 (例如: *.baidu.com)</span>
+                </label>
+            </div>
+            <div id="titleExcludeOptions" style="display: none; margin: 15px 0; text-align: left;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="radio" name="titleExcludeType" value="single" checked>
+                    <span>排除该标题</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px;">
+                    <input type="radio" name="titleExcludeType" value="company">
+                    <span>排除该公司（输入公司名称）</span>
+                </label>
+                <div id="companyInputDiv" style="display: none; margin-top: 10px;">
+                    <input type="text" id="companyNameInput" placeholder="输入公司名称关键词" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                </div>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeConfirm()">取消</button>
+                <button class="btn-confirm" onclick="confirmExclude()">确认排除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="closeAllSidebars()"></div>
+
+    <!-- 排除管理侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3>排除管理</h3>
+            <button class="close-btn" onclick="toggleSidebar()">&times;</button>
+        </div>
+        <div>
+            <input type="text" id="excludeSearch" placeholder="搜索排除项..." oninput="filterExcluded()" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px; box-sizing: border-box;">
+            <h4>公司名称排除（标题关键词）</h4>
+            <div id="excluded-company"></div>
+            <h4 style="margin-top: 15px;">标题排除</h4>
+            <div id="excluded-title"></div>
+            <h4 style="margin-top: 15px;">IP 排除</h4>
+            <div id="excluded-ip"></div>
+            <h4 style="margin-top: 15px;">域名排除</h4>
+            <div id="excluded-domain"></div>
+        </div>
+    </div>
+
+    <!-- 语句管理侧边栏 -->
+    <div class="sidebar sidebar-left" id="queriesSidebar">
+        <div class="sidebar-header">
+            <h3>检索语句管理</h3>
+            <button class="close-btn" onclick="toggleQueriesSidebar()">&times;</button>
+        </div>
+        <div>
+            <input type="text" id="querySearch" placeholder="搜索语句..." oninput="filterQueries()" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 15px; box-sizing: border-box;">
+
+            <!-- 批量操作 -->
+            <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+                <button onclick="batchExecute()" style="flex: 1; padding: 8px; background: #4caf50; color: white; border: none; border-radius: 5px; cursor: pointer;">执行选中</button>
+                <button onclick="batchMove()" style="flex: 1; padding: 8px; background: #17a2b8; color: white; border: none; border-radius: 5px; cursor: pointer;">移动</button>
+                <button onclick="batchDelete()" style="flex: 1; padding: 8px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">删除</button>
+            </div>
+
+            <!-- 文件夹操作 -->
+            <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+                <button onclick="executeAllFolders()" style="flex: 2; padding: 8px; background: #2196F3; color: white; border: none; border-radius: 5px; cursor: pointer;">执行所有文件夹</button>
+                <button onclick="createFolder()" style="flex: 1; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer;">+文件夹</button>
+                <button onclick="createSuperFolder()" style="flex: 1; padding: 8px; background: #9c27b0; color: white; border: none; border-radius: 5px; cursor: pointer;">+超级</button>
+            </div>
+
+            <!-- 超级文件夹 -->
+            <div id="super-folders-list" style="margin-bottom: 15px;"></div>
+
+            <!-- 普通文件夹 -->
+            <div id="folders-list" style="margin-bottom: 15px;"></div>
+
+            <h4>未分组语句</h4>
+            <div id="queries-list"></div>
+        </div>
+    </div>
+
+    <!-- 邮件设置侧边栏 -->
+    <div class="sidebar" id="emailSidebar">
+        <div class="sidebar-header">
+            <h3>邮件设置</h3>
+            <button class="close-btn" onclick="toggleEmailSettings()">&times;</button>
+        </div>
+        <div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="emailEnabled" onchange="updateEmailConfig()">
+                    <span>启用邮件通知</span>
+                </label>
+            </div>
+
+            <h4>收件人管理</h4>
+            <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                <input type="email" id="newRecipient" placeholder="输入邮箱地址" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+                <button onclick="addRecipient()" style="padding: 8px 12px;">添加</button>
+            </div>
+            <div id="recipients-list"></div>
+        </div>
+    </div>
+
+    <!-- 定时任务设置侧边栏 -->
+    <div class="sidebar sidebar-left" id="schedulerSidebar">
+        <div class="sidebar-header">
+            <h3>定时任务设置</h3>
+            <button class="close-btn" onclick="toggleSchedulerSettings()">&times;</button>
+        </div>
+        <div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="schedulerEnabled" onchange="updateSchedulerConfig()">
+                    <span>启用定时任务</span>
+                </label>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">执行时间:</label>
+                <input type="time" id="scheduleTime" value="08:00" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box;">
+            </div>
+
+            <button onclick="saveSchedulerConfig()" style="width: 100%; margin-bottom: 10px;">保存配置</button>
+            <button onclick="triggerScheduler()" class="secondary" style="width: 100%; margin-bottom: 15px;">立即执行</button>
+
+            <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; font-size: 12px;">
+                <p><strong>上次执行:</strong> <span id="lastRun">-</span></p>
+                <p><strong>下次执行:</strong> <span id="nextRun">-</span></p>
+            </div>
+
+            <h4>执行历史</h4>
+            <div id="scheduler-history" style="max-height: 300px; overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <!-- 创建文件夹弹窗 -->
+    <div class="confirm-overlay" id="createFolderOverlay">
+        <div class="confirm-box">
+            <div class="icon">📁</div>
+            <div class="message">创建文件夹</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">文件夹名称:</label>
+                <input type="text" id="folderName" placeholder="输入文件夹名称" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeCreateFolder()">取消</button>
+                <button class="btn-confirm" onclick="confirmCreateFolder()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 移动语句到文件夹弹窗 -->
+    <div class="confirm-overlay" id="moveQueryOverlay">
+        <div class="confirm-box">
+            <div class="icon">📂</div>
+            <div class="message">移动到文件夹</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <div id="moveQueryInfo" style="background: #f5f5f5; padding: 10px; border-radius: 5px; margin-bottom: 10px;"></div>
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">选择文件夹:</label>
+                <select id="moveToFolder" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+                    <option value="">未分组</option>
+                </select>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeMoveQuery()">取消</button>
+                <button class="btn-confirm" onclick="confirmMoveQuery()">移动</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑名称弹窗 -->
+    <div class="confirm-overlay" id="editNameOverlay">
+        <div class="confirm-box">
+            <div class="icon">✏️</div>
+            <div class="message" id="editNameTitle">编辑名称</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">新名称:</label>
+                <input type="text" id="editNameInput" placeholder="输入新名称" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeEditName()">取消</button>
+                <button class="btn-confirm" onclick="confirmEditName()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 保存语句弹窗 -->
+    <div class="confirm-overlay" id="saveQueryOverlay">
+        <div class="confirm-box">
+            <div class="icon">💾</div>
+            <div class="message">保存检索语句</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">名称:</label>
+                <input type="text" id="queryName" placeholder="为语句起个名称" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">保存到:</label>
+                <select id="queryFolder" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;">
+                    <option value="">未分组</option>
+                </select>
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">语句:</label>
+                <div id="queryToSave" style="background: #f5f5f5; padding: 10px; border-radius: 5px; word-break: break-all;"></div>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeSaveQuery()">取消</button>
+                <button class="btn-confirm" onclick="confirmSaveQuery()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建超级文件夹弹窗 -->
+    <div class="confirm-overlay" id="createSuperFolderOverlay">
+        <div class="confirm-box">
+            <div class="icon">📁</div>
+            <div class="message">创建超级文件夹</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">名称:</label>
+                <input type="text" id="superFolderName" placeholder="输入超级文件夹名称" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeCreateSuperFolder()">取消</button>
+                <button class="btn-confirm" onclick="confirmCreateSuperFolder()">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑超级文件夹弹窗 -->
+    <div class="confirm-overlay" id="editSuperFolderOverlay">
+        <div class="confirm-box" style="max-width: 500px;">
+            <div class="icon">📁</div>
+            <div class="message">编辑超级文件夹</div>
+            <div style="text-align: left; margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">名称:</label>
+                <input type="text" id="editSuperFolderName" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">选择子文件夹:</label>
+                <div id="editSuperFolderFolders" style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 5px; padding: 10px;"></div>
+            </div>
+            <div class="buttons">
+                <button class="btn-cancel" onclick="closeEditSuperFolder()">取消</button>
+                <button class="btn-confirm" onclick="confirmEditSuperFolder()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提示框 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 从 sessionStorage 获取 token（更安全，不在 URL 中暴露）
+        const token = sessionStorage.getItem('access_token') || '';
+
+        // 如果没有 token，跳转到登录页面
+        if (!token) {
+            window.location.href = '/';
+        }
+
+        // CSRF Token（从 meta 标签获取）
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        let allResults = [];
+        let pendingExclude = null;
+        let lastSearchParams = null;  // 保存最后一次搜索参数（从 key 推导类型）
+        let expandedFolders = new Set();  // 展开的文件夹 ID
+
+        // 验证 token 是否有效
+        async function verifyToken() {
+            try {
+                const response = await fetch('/api/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+                const data = await response.json();
+                if (!data.success) {
+                    sessionStorage.removeItem('access_token');
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                sessionStorage.removeItem('access_token');
+                window.location.href = '/';
+            }
+        }
+
+        // 页面加载时验证 token
+        verifyToken();
+
+        // HTML 转义，防止 XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // 解码 HTML 实体
+        function decodeHtmlEntities(str) {
+            if (!str) return '';
+            const textarea = document.createElement('textarea');
+            textarea.innerHTML = str;
+            return textarea.value;
+        }
+
+        // 获取选中的平台
+        function getSelectedPlatforms() {
+            const platforms = [];
+            if (document.getElementById('fofa').checked) platforms.push('fofa');
+            if (document.getElementById('hunter').checked) platforms.push('hunter');
+            if (document.getElementById('quake').checked) platforms.push('quake');
+            return platforms;
+        }
+
+        // 统一 API 请求封装
+        async function apiRequest(url, options = {}) {
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token,
+                'X-CSRF-Token': csrfToken,
+                ...options.headers
+            };
+            const response = await fetch(url, { ...options, headers });
+
+            // 处理 401/403 状态码 - Token 无效或过期
+            if (response.status === 401 || response.status === 403) {
+                sessionStorage.removeItem('access_token');
+                window.location.href = '/';
+                return { error: '认证失败，请重新登录' };
+            }
+
+            const text = await response.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                console.error('JSON 解析失败:', e, '原始内容:', text);
+                return { error: '服务器返回了无效的响应: ' + text.substring(0, 100) };
+            }
+        }
+
+        // 搜索
+        async function search() {
+            const query = document.getElementById('query').value;
+            if (!query) {
+                alert('请输入搜索语句');
+                return;
+            }
+
+            const platforms = getSelectedPlatforms();
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+            const page = parseInt(document.getElementById('page').value) || 1;
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+
+            // 保存搜索参数
+            lastSearchParams = { type: 'single', query, platforms, page, size: pageSize, fetchAll, maxPages };
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">搜索中...</p>';
+
+            try {
+                const data = await apiRequest('/api/search', {
+                    method: 'POST',
+                    body: JSON.stringify({ query, platforms, page, size: pageSize, fetchAll, maxPages })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                handleSearchResponse(data);
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // 渲染结果
+        function renderResults(results, errorMsg = '') {
+            const resultsDiv = document.getElementById('results');
+
+            if (results.length === 0) {
+                resultsDiv.innerHTML = errorMsg + '<p class="loading">没有找到结果</p>';
+                return;
+            }
+
+            const rows = ['<table><tr><th>平台</th><th>IP</th><th>端口</th><th>主机</th><th>域名</th><th>标题</th><th>协议</th><th>服务器</th></tr>'];
+
+            results.forEach(item => {
+                const platformClass = 'platform-' + item.platform.toLowerCase();
+                // 解码标题中的 HTML 实体
+                const decodedTitle = decodeHtmlEntities(item.title);
+                rows.push(
+                    '<tr>' +
+                    '<td><span class="platform-badge ' + platformClass + '">' + escapeHtml(item.platform) + '</span></td>' +
+                    '<td>' + renderClickable('ip', item.ip) + '</td>' +
+                    '<td>' + escapeHtml(item.port || '-') + '</td>' +
+                    '<td>' + renderHostLink(item.host, item.protocol) + '</td>' +
+                    '<td>' + renderClickable('domain', item.domain) + '</td>' +
+                    '<td>' + renderClickable('title', decodedTitle) + '</td>' +
+                    '<td>' + escapeHtml(item.protocol || '-') + '</td>' +
+                    '<td>' + escapeHtml(item.server || '-') + '</td>' +
+                    '</tr>'
+                );
+            });
+
+            rows.push('</table>');
+            resultsDiv.innerHTML = rows.join('');
+        }
+
+        // 渲染可点击字段
+        function renderClickable(type, value) {
+            if (!value || value === '-') {
+                return '-';
+            }
+            const safeValue = escapeHtml(value);
+            return '<span class="clickable" onclick=\'showConfirm("' + type + '", ' + JSON.stringify(value) + ')\'>' + safeValue + '</span>';
+        }
+
+        // 渲染主机链接
+        function renderHostLink(host, protocol) {
+            if (!host || host === '-') {
+                return '-';
+            }
+
+            // 检查是否包含多个主机（用 ||| 分隔）
+            const hosts = host.split('|||');
+            if (hosts.length > 1) {
+                // 显示两个链接
+                let html = '';
+                hosts.forEach((h, index) => {
+                    if (index > 0) html += '<br>';
+                    html += renderSingleHostLink(h.trim(), protocol);
+                });
+                return html;
+            }
+
+            return renderSingleHostLink(host, protocol);
+        }
+
+        // 渲染单个主机链接
+        function renderSingleHostLink(host, protocol) {
+            if (!host || host === '-') {
+                return '-';
+            }
+            let url = host;
+            if (!host.startsWith('http://') && !host.startsWith('https://')) {
+                const proto = protocol || 'http';
+                url = proto + '://' + host;
+            }
+            const safeUrl = escapeHtml(url);
+            const safeHost = escapeHtml(host);
+            return '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer" style="color: #1976d2; text-decoration: underline; font-size: 12px;">' + safeHost + '</a>';
+        }
+
+        // 处理搜索响应（公共函数）
+        function handleSearchResponse(data, extraMsg = '') {
+            let errorMsg = '';
+            if (data.errors && data.errors.length > 0) {
+                errorMsg = '<div class="warning-msg">API 返回错误:<br>' + data.errors.map(e => escapeHtml(e)).join('<br>') + '</div>';
+            }
+
+            let logMsg = '';
+            if (data.execution_log) {
+                logMsg = '<div style="background: #e3f2fd; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-size: 12px;">';
+                logMsg += '<strong>执行日志:</strong><br>' + data.execution_log.map(e => escapeHtml(e)).join('<br>');
+                logMsg += '</div>';
+            }
+
+            allResults = data.results;
+            document.getElementById('fetchedCount').textContent = data.fetched || data.results.length;
+            document.getElementById('resultCount').textContent = data.results.length;
+            renderResults(data.results, logMsg + extraMsg + errorMsg);
+        }
+
+        // 显示确认对话框
+        function showConfirm(type, value) {
+            const typeNames = {
+                'ip': 'IP 地址',
+                'domain': '域名',
+                'title': '标题'
+            };
+
+            pendingExclude = { type, value };
+
+            document.getElementById('confirmMessage').textContent = '确认排除该' + (typeNames[type] || type) + '？';
+            document.getElementById('confirmValue').textContent = value;
+
+            // 显示/隐藏 IP 排除选项
+            const ipOptions = document.getElementById('ipExcludeOptions');
+            if (type === 'ip') {
+                ipOptions.style.display = 'block';
+                document.querySelector('input[name="ipExcludeType"][value="single"]').checked = true;
+            } else {
+                ipOptions.style.display = 'none';
+            }
+
+            // 显示/隐藏域名排除选项
+            const domainOptions = document.getElementById('domainExcludeOptions');
+            if (type === 'domain') {
+                domainOptions.style.display = 'block';
+                document.querySelector('input[name="domainExcludeType"][value="single"]').checked = true;
+            } else {
+                domainOptions.style.display = 'none';
+            }
+
+            // 显示/隐藏标题排除选项
+            const titleOptions = document.getElementById('titleExcludeOptions');
+            if (type === 'title') {
+                titleOptions.style.display = 'block';
+                document.querySelector('input[name="titleExcludeType"][value="single"]').checked = true;
+                document.getElementById('companyInputDiv').style.display = 'none';
+                // 预填公司名称（从标题中提取）
+                document.getElementById('companyNameInput').value = '';
+                // 添加监听器，选择公司排除时显示输入框
+                document.querySelectorAll('input[name="titleExcludeType"]').forEach(radio => {
+                    radio.onchange = function() {
+                        document.getElementById('companyInputDiv').style.display =
+                            this.value === 'company' ? 'block' : 'none';
+                    };
+                });
+            } else {
+                titleOptions.style.display = 'none';
+            }
+
+            document.getElementById('confirmOverlay').classList.add('active');
+        }
+
+        // 关闭确认对话框
+        function closeConfirm() {
+            document.getElementById('confirmOverlay').classList.remove('active');
+            pendingExclude = null;
+        }
+
+        // 确认排除
+        async function confirmExclude() {
+            if (!pendingExclude) return;
+
+            const { type, value } = pendingExclude;
+            let excludeValue = value;
+            let apiType = type;  // API 调用的类型，默认与点击类型相同
+
+            // 如果是 IP 排除，检查用户选择的排除方式
+            if (type === 'ip') {
+                const ipExcludeType = document.querySelector('input[name="ipExcludeType"]:checked')?.value;
+                if (ipExcludeType === 'range') {
+                    // 将 IP 最后一段替换为 *
+                    const parts = value.split('.');
+                    if (parts.length === 4) {
+                        excludeValue = parts.slice(0, 3).join('.') + '.*';
+                    }
+                }
+            }
+
+            // 如果是域名排除，检查用户选择的排除方式
+            if (type === 'domain') {
+                const domainExcludeType = document.querySelector('input[name="domainExcludeType"]:checked')?.value;
+                if (domainExcludeType === 'wildcard') {
+                    // 将域名转换为通配符格式：news.spdb.com.cn -> *.spdb.com.cn
+                    const dotIndex = value.indexOf('.');
+                    if (dotIndex !== -1) {
+                        excludeValue = '*.' + value.substring(dotIndex + 1);
+                    }
+                }
+            }
+
+            // 如果是标题排除，检查用户选择的排除方式
+            if (type === 'title') {
+                const titleExcludeType = document.querySelector('input[name="titleExcludeType"]:checked')?.value;
+                if (titleExcludeType === 'company') {
+                    // 排除公司名称
+                    const companyName = document.getElementById('companyNameInput').value.trim();
+                    if (!companyName) {
+                        alert('请输入公司名称关键词');
+                        return;
+                    }
+                    apiType = 'company';
+                    excludeValue = companyName;
+                }
+            }
+
+            try {
+                const response = await fetch('/api/exclude', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ type: apiType, value: excludeValue })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已排除: ' + value);
+                    closeConfirm();
+                    loadExcluded();
+
+                    // 本地过滤：从当前结果中移除被排除的项
+                    localFilterResults();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 本地过滤：从当前结果中移除被排除的项
+        async function localFilterResults() {
+            // 获取最新的排除记录
+            try {
+                const data = await apiRequest('/api/exclude');
+                if (!data.success) return;
+
+                const excluded = data.data;
+                const excludedIps = excluded.ip || [];
+                const excludedDomains = excluded.domain || [];
+                const excludedTitles = excluded.title || [];
+                const excludedCompanies = excluded.company || [];
+
+                // 过滤结果
+                const filteredResults = allResults.filter(item => {
+                    // 检查 IP
+                    const ip = item.ip || '';
+                    for (const excludedIp of excludedIps) {
+                        if (excludedIp === ip) return false;
+                        if (excludedIp.endsWith('*') && ip.startsWith(excludedIp.slice(0, -1))) return false;
+                        if (excludedIp.endsWith('.0/24') && ip.startsWith(excludedIp.slice(0, -5))) return false;
+                    }
+
+                    // 检查域名
+                    const domain = item.domain || '';
+                    for (const excludedDomain of excludedDomains) {
+                        if (excludedDomain === domain) return false;
+                        if (excludedDomain.startsWith('*.')) {
+                            const suffix = excludedDomain.slice(1);
+                            if (domain.endsWith(suffix)) return false;
+                        }
+                    }
+
+                    // 检查标题
+                    const title = item.title || '';
+                    for (const excludedTitle of excludedTitles) {
+                        if (title.includes(excludedTitle)) return false;
+                    }
+
+                    // 检查公司名称
+                    for (const company of excludedCompanies) {
+                        if (title.includes(company)) return false;
+                    }
+
+                    return true;
+                });
+
+                // 更新显示
+                allResults = filteredResults;
+                document.getElementById('fetchedCount').textContent = filteredResults.length;
+                document.getElementById('resultCount').textContent = filteredResults.length;
+                renderResults(filteredResults);
+
+                showToast('已本地过滤，剩余 ' + filteredResults.length + ' 条结果');
+            } catch (error) {
+                console.error('本地过滤失败:', error);
+            }
+        }
+
+        // 刷新结果：重新调用 API 获取最新数据
+        function refreshResults() {
+            if (lastSearchParams) {
+                if (lastSearchParams.type === 'single') {
+                    search();
+                } else if (lastSearchParams.type === 'batch') {
+                    executeBatchQueries(lastSearchParams.queryIds || []);
+                } else if (lastSearchParams.type === 'folder') {
+                    executeFolder(lastSearchParams.folderId, true);
+                }
+            } else {
+                alert('没有可刷新的查询，请先执行搜索');
+            }
+        }
+
+        // 公司名称排除
+        function showCompanyExclude() {
+            document.getElementById('companyName').value = '';
+            document.getElementById('companyExcludeOverlay').classList.add('active');
+        }
+
+        function closeCompanyExclude() {
+            document.getElementById('companyExcludeOverlay').classList.remove('active');
+        }
+
+        async function confirmCompanyExclude() {
+            const companyName = document.getElementById('companyName').value.trim();
+            if (!companyName) {
+                alert('请输入公司名称关键词');
+                return;
+            }
+
+            try {
+                const data = await apiRequest('/api/exclude', {
+                    method: 'POST',
+                    body: JSON.stringify({ type: 'company', value: companyName })
+                });
+
+                if (data.success) {
+                    showToast('已排除公司: ' + companyName);
+                    closeCompanyExclude();
+                    loadExcluded();
+                    // 重新执行最后一次查询
+                    if (lastSearchParams) {
+                        if (lastSearchParams.type === 'single') {
+                            search();
+                        } else if (lastSearchParams.type === 'batch') {
+                            executeBatchQueries(lastSearchParams.queryIds || []);
+                        } else if (lastSearchParams.type === 'folder') {
+                            executeFolder(lastSearchParams.folderId, true);
+                        }
+                    }
+                } else {
+                    alert('排除失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 显示提示框
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 加载排除记录
+        async function loadExcluded() {
+            try {
+                const response = await fetch('/api/exclude', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    renderExcluded(data.data);
+                }
+            } catch (error) {
+                console.error('加载排除记录失败:', error);
+            }
+        }
+
+        // 渲染排除记录
+        function renderExcluded(excluded) {
+            ['company', 'title', 'ip', 'domain'].forEach(type => {
+                const div = document.getElementById('excluded-' + type);
+                if (!div) return;
+                const items = excluded[type] || [];
+
+                if (items.length === 0) {
+                    div.innerHTML = '<p style="color: #999; padding: 10px;">暂无</p>';
+                    return;
+                }
+
+                let html = '';
+                items.forEach(item => {
+                    html += '<div class="excluded-item">';
+                    html += '<span style="word-break: break-all;">' + escapeHtml(item) + '</span>';
+                    html += '<button class="delete-btn" onclick="deleteExcluded(\'' + type + '\', \'' + item.replace(/'/g, "\\'") + '\')">删除</button>';
+                    html += '</div>';
+                });
+                div.innerHTML = html;
+            });
+        }
+
+        // 删除排除记录
+        async function deleteExcluded(type, value) {
+            try {
+                const response = await fetch('/api/exclude', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ type, value })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已删除排除: ' + value);
+                    loadExcluded();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 切换侧边栏
+        // 通用侧边栏切换函数
+        function togglePanel(sidebarId, loadCallback) {
+            const sidebar = document.getElementById(sidebarId);
+            const overlay = document.getElementById('overlay');
+            const isOpen = sidebar.classList.contains('open');
+
+            // 关闭所有侧边栏
+            closeAllSidebars();
+
+            // 如果之前是关闭的，则打开
+            if (!isOpen) {
+                sidebar.classList.add('open');
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+                if (loadCallback) loadCallback();
+            }
+        }
+
+        function toggleSidebar() {
+            togglePanel('sidebar', loadExcluded);
+        }
+
+        // 关闭所有侧边栏
+        function closeAllSidebars() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('queriesSidebar').classList.remove('open');
+            document.getElementById('emailSidebar').classList.remove('open');
+            document.getElementById('schedulerSidebar').classList.remove('open');
+            document.getElementById('overlay').classList.remove('active');
+            // 恢复页面滚动
+            document.body.style.overflow = '';
+        }
+
+        // 过滤排除记录
+        function filterExcluded() {
+            const searchText = document.getElementById('excludeSearch').value.toLowerCase();
+            const sections = ['excluded-title', 'excluded-ip', 'excluded-domain'];
+
+            sections.forEach(sectionId => {
+                const div = document.getElementById(sectionId);
+                const items = div.querySelectorAll('.excluded-item');
+
+                items.forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    if (text.includes(searchText)) {
+                        item.style.display = '';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        // 切换语句管理侧边栏
+        function toggleQueriesSidebar() {
+            togglePanel('queriesSidebar', loadQueries);
+        }
+
+        // 过滤检索语句
+        function filterQueries() {
+            const searchText = document.getElementById('querySearch').value.toLowerCase();
+
+            if (searchText) {
+                // 搜索时展开所有文件夹
+                expandedFolders.clear();
+                document.querySelectorAll('.folder-container').forEach(item => {
+                    const folderId = item.dataset.folderId;
+                    if (folderId) {
+                        expandedFolders.add(folderId);
+                    }
+                });
+                // 重新渲染以展开文件夹
+                loadQueries();
+                return;
+            }
+
+            // 没有搜索文本时，恢复原始状态
+            loadQueries();
+        }
+
+        // 在渲染后应用过滤
+        function applyQueryFilter() {
+            const searchText = document.getElementById('querySearch').value.toLowerCase();
+            if (!searchText) return;
+
+            // 过滤文件夹容器
+            const folderItems = document.querySelectorAll('.folder-container');
+            folderItems.forEach(item => {
+                const queries = item.querySelectorAll('.query-item');
+                let hasMatch = false;
+
+                // 检查文件夹内的语句
+                queries.forEach(query => {
+                    const text = query.textContent.toLowerCase();
+                    if (text.includes(searchText)) {
+                        query.style.display = '';
+                        hasMatch = true;
+                    } else {
+                        query.style.display = 'none';
+                    }
+                });
+
+                // 如果文件夹内有匹配的语句，显示文件夹
+                if (hasMatch) {
+                    item.style.display = '';
+                } else {
+                    // 检查文件夹名称是否匹配
+                    const folderName = item.querySelector('.folder-name');
+                    if (folderName && folderName.textContent.toLowerCase().includes(searchText)) {
+                        item.style.display = '';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                }
+            });
+
+            // 过滤未分组语句
+            const queryItems = document.querySelectorAll('#queries-list .query-item');
+            queryItems.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                if (text.includes(searchText)) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // 保存当前语句
+        async function saveCurrentQuery() {
+            const query = document.getElementById('query').value;
+            if (!query) {
+                alert('请先输入检索语句');
+                return;
+            }
+            document.getElementById('queryToSave').textContent = query;
+            document.getElementById('queryName').value = '';
+
+            // 加载文件夹列表到下拉框
+            try {
+                const response = await fetch('/api/folders', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+
+                const select = document.getElementById('queryFolder');
+                select.innerHTML = '<option value="">未分组</option>';
+
+                if (data.success && data.data) {
+                    data.data.forEach(folder => {
+                        select.innerHTML += '<option value="' + folder.id + '">' + folder.name + '</option>';
+                    });
+                }
+            } catch (error) {
+                console.error('加载文件夹失败:', error);
+            }
+
+            document.getElementById('saveQueryOverlay').classList.add('active');
+        }
+
+        // 关闭保存语句弹窗
+        function closeSaveQuery() {
+            document.getElementById('saveQueryOverlay').classList.remove('active');
+        }
+
+        // 确认保存语句
+        async function confirmSaveQuery() {
+            const query = document.getElementById('query').value;
+            const name = document.getElementById('queryName').value;
+            const folderId = document.getElementById('queryFolder').value || null;
+
+            const platforms = [];
+            if (document.getElementById('fofa').checked) platforms.push('fofa');
+            if (document.getElementById('hunter').checked) platforms.push('hunter');
+            if (document.getElementById('quake').checked) platforms.push('quake');
+
+            try {
+                const response = await fetch('/api/queries', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        name: name,
+                        platforms: platforms,
+                        folderId: folderId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已保存检索语句');
+                    closeSaveQuery();
+                    loadQueries();
+                } else {
+                    alert('保存失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 加载检索语句和文件夹
+        async function loadQueries() {
+            try {
+                // 同时加载文件夹、语句和超级文件夹
+                const [foldersRes, queriesRes, superFoldersRes] = await Promise.all([
+                    fetch('/api/folders', { headers: { 'Authorization': 'Bearer ' + token } }),
+                    fetch('/api/queries', { headers: { 'Authorization': 'Bearer ' + token } }),
+                    fetch('/api/super-folders', { headers: { 'Authorization': 'Bearer ' + token } })
+                ]);
+
+                const foldersData = await foldersRes.json();
+                const queriesData = await queriesRes.json();
+                const superFoldersData = await superFoldersRes.json();
+
+                if (foldersData.success && queriesData.success) {
+                    const queries = queriesData.data.queries || [];
+                    const folders = foldersData.data || [];
+
+                    // 保存查询数据到全局变量
+                    allQueriesData = queries;
+
+                    // 渲染超级文件夹
+                    if (superFoldersData.success) {
+                        renderSuperFolders(superFoldersData.data || [], folders);
+                    }
+
+                    renderFolders(folders, queries);
+                    renderQueries(queries);
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        // 切换文件夹展开/折叠
+        function toggleFolder(folderId) {
+            if (expandedFolders.has(folderId)) {
+                expandedFolders.delete(folderId);
+            } else {
+                expandedFolders.add(folderId);
+            }
+            loadQueries();
+        }
+
+        // ==================== 超级文件夹管理 ====================
+
+        // 渲染超级文件夹列表
+        // 全局变量存储所有查询数据
+        let allQueriesData = [];
+
+        function renderSuperFolders(superFolders, folders) {
+            const div = document.getElementById('super-folders-list');
+
+            if (!superFolders || superFolders.length === 0) {
+                div.innerHTML = '';
+                return;
+            }
+
+            let html = '<h4 style="margin-bottom: 10px; color: #9c27b0;">超级文件夹</h4>';
+            superFolders.forEach(sf => {
+                const subFolders = sf.sub_folders || [];
+                const isExpanded = expandedSuperFolders.has(sf.id);
+
+                // 统计总语句数
+                let totalQueries = 0;
+                subFolders.forEach(sf2 => {
+                    totalQueries += allQueriesData.filter(q => q.folder_id === sf2.id).length;
+                });
+
+                html += '<div class="folder-container" style="margin-bottom: 10px;">';
+                html += '<div class="folder-item" style="background: #f3e5f5;">';
+                html += '<div class="folder-name" onclick="toggleSuperFolder(\'' + sf.id + '\')">';
+                html += '<span class="folder-arrow">' + (isExpanded ? '▼' : '▶') + '</span>';
+                html += '<span>📁</span>';
+                html += '<span style="font-weight: 600;">' + escapeHtml(sf.name) + '</span>';
+                html += '<span style="color: #999; font-size: 12px;">(' + subFolders.length + ' 个文件夹, ' + totalQueries + ' 条语句)</span>';
+                html += '</div>';
+                html += '<div class="folder-actions">';
+                html += '<button onclick="executeSuperFolder(\'' + sf.id + '\')" style="background: #4caf50; color: white; border: none; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 11px;">▶执行</button>';
+                html += '<button onclick="editSuperFolder(\'' + sf.id + '\')" style="background: #2196F3; color: white; border: none; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 11px;">编辑</button>';
+                html += '<button onclick="deleteSuperFolder(\'' + sf.id + '\')" style="background: #f44336; color: white; border: none; padding: 2px 8px; border-radius: 3px; cursor: pointer; font-size: 11px;">删除</button>';
+                html += '</div>';
+                html += '</div>';
+
+                // 显示子文件夹及其语句
+                if (isExpanded && subFolders.length > 0) {
+                    html += '<div style="padding: 10px; background: #fff; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 5px 5px;">';
+                    subFolders.forEach(sf2 => {
+                        const folderQueries = allQueriesData.filter(q => q.folder_id === sf2.id);
+                        const isSubExpanded = expandedFolders.has(sf2.id);
+
+                        html += '<div style="margin-bottom: 8px; border: 1px solid #e8e8e8; border-radius: 5px;">';
+                        // 子文件夹头部
+                        html += '<div style="padding: 8px 10px; font-size: 12px; display: flex; align-items: center; background: #f8f8f8; border-radius: 5px;">';
+                        html += '<div style="flex: 1; display: flex; align-items: center; gap: 5px; cursor: pointer;" onclick="toggleFolderInSuper(\'' + sf2.id + '\')">';
+                        html += '<span style="font-size: 10px; width: 12px;">' + (isSubExpanded ? '▼' : '▶') + '</span>';
+                        html += '<input type="checkbox" class="sf-subfolder-checkbox" value="' + sf2.id + '" onclick="event.stopPropagation()" style="cursor: pointer;">';
+                        html += '<span>📁</span>';
+                        html += '<span style="font-weight: 500;">' + escapeHtml(sf2.name) + '</span>';
+                        html += '<span style="color: #999; font-size: 11px;">(' + folderQueries.length + ')</span>';
+                        html += '</div>';
+                        html += '<div style="display: flex; gap: 3px;">';
+                        html += '<button onclick="executeFolder(\'' + sf2.id + '\')" style="padding: 2px 6px; font-size: 10px; background: #4caf50; color: white; border: none; border-radius: 3px; cursor: pointer;">执行</button>';
+                        html += '<button onclick="editFolder(\'' + sf2.id + '\', \'' + sf2.name.replace(/'/g, "\\'") + '\')" style="padding: 2px 6px; font-size: 10px; background: #2196F3; color: white; border: none; border-radius: 3px; cursor: pointer;">编辑</button>';
+                        html += '<button onclick="showMoveFolder(\'' + sf2.id + '\')" style="padding: 2px 6px; font-size: 10px; background: #17a2b8; color: white; border: none; border-radius: 3px; cursor: pointer;">移动</button>';
+                        html += '<button onclick="deleteFolder(\'' + sf2.id + '\')" style="padding: 2px 6px; font-size: 10px; background: #dc3545; color: white; border: none; border-radius: 3px; cursor: pointer;">删除</button>';
+                        html += '</div>';
+                        html += '</div>';
+
+                        // 显示子文件夹中的语句
+                        if (isSubExpanded && folderQueries.length > 0) {
+                            html += '<div style="padding: 5px 10px;">';
+                            folderQueries.forEach(q => {
+                                html += '<div style="padding: 5px; font-size: 11px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: flex-start; gap: 5px;">';
+                                html += '<input type="checkbox" class="sf-query-checkbox" value="' + q.id + '" style="margin-top: 2px; cursor: pointer;">';
+                                html += '<div style="flex: 1;">';
+                                html += '<div style="color: #333; font-weight: 500;">' + escapeHtml(q.name || '未命名') + '</div>';
+                                html += '<div style="color: #666; font-size: 10px; word-break: break-all;">' + escapeHtml(q.query || '') + '</div>';
+                                html += '</div>';
+                                html += '<div style="display: flex; gap: 3px; flex-shrink: 0;">';
+                                html += '<button onclick="executeSingleQuery(\'' + q.id + '\', \'' + (q.name || '').replace(/'/g, "\\'") + '\', \'' + (q.query || '').replace(/'/g, "\\'").replace(/"/g, "&quot;") + '\')" style="padding: 1px 5px; font-size: 10px; background: #4caf50; color: white; border: none; border-radius: 2px; cursor: pointer;">执行</button>';
+                                html += '<button onclick="editQuery(\'' + q.id + '\', \'' + (q.name || '').replace(/'/g, "\\'") + '\')" style="padding: 1px 5px; font-size: 10px; background: #2196F3; color: white; border: none; border-radius: 2px; cursor: pointer;">编辑</button>';
+                                html += '<button onclick="showMoveQuery(\'' + q.id + '\', \'' + (q.name || '').replace(/'/g, "\\'") + '\')" style="padding: 1px 5px; font-size: 10px; background: #17a2b8; color: white; border: none; border-radius: 2px; cursor: pointer;">移动</button>';
+                                html += '<button onclick="deleteQuery(\'' + q.id + '\')" style="padding: 1px 5px; font-size: 10px; background: #dc3545; color: white; border: none; border-radius: 2px; cursor: pointer;">删除</button>';
+                                html += '</div>';
+                                html += '</div>';
+                            });
+                            html += '</div>';
+                        }
+
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                }
+
+                html += '</div>';
+            });
+            div.innerHTML = html;
+        }
+
+        // 切换超级文件夹中的子文件夹展开/折叠
+        function toggleFolderInSuper(folderId) {
+            if (expandedFolders.has(folderId)) {
+                expandedFolders.delete(folderId);
+            } else {
+                expandedFolders.add(folderId);
+            }
+            loadQueries();
+        }
+
+        // 切换超级文件夹展开/折叠
+        let expandedSuperFolders = new Set();
+        function toggleSuperFolder(sfId) {
+            if (expandedSuperFolders.has(sfId)) {
+                expandedSuperFolders.delete(sfId);
+            } else {
+                expandedSuperFolders.add(sfId);
+            }
+            loadQueries();
+        }
+
+        // 创建超级文件夹
+        function createSuperFolder() {
+            document.getElementById('superFolderName').value = '';
+            document.getElementById('createSuperFolderOverlay').classList.add('active');
+        }
+
+        function closeCreateSuperFolder() {
+            document.getElementById('createSuperFolderOverlay').classList.remove('active');
+        }
+
+        async function confirmCreateSuperFolder() {
+            const name = document.getElementById('superFolderName').value.trim();
+            if (!name) {
+                alert('请输入名称');
+                return;
+            }
+
+            try {
+                const data = await apiRequest('/api/super-folders', {
+                    method: 'POST',
+                    body: JSON.stringify({ name })
+                });
+
+                if (data.success) {
+                    showToast('已创建超级文件夹');
+                    closeCreateSuperFolder();
+                    loadQueries();
+                } else {
+                    alert('创建失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 编辑超级文件夹
+        let editingSuperFolderId = null;
+        async function editSuperFolder(sfId) {
+            editingSuperFolderId = sfId;
+
+            try {
+                // 获取超级文件夹信息
+                const sfData = await apiRequest('/api/super-folders');
+                if (!sfData.success) return;
+
+                const sf = sfData.data.find(f => f.id === sfId);
+                if (!sf) return;
+
+                document.getElementById('editSuperFolderName').value = sf.name;
+
+                // 获取所有文件夹
+                const foldersData = await apiRequest('/api/folders');
+                if (!foldersData.success) return;
+
+                const folders = foldersData.data || [];
+                const selectedFolderIds = new Set(sf.folder_ids || []);
+
+                // 渲染文件夹选择列表
+                let html = '';
+                folders.forEach(f => {
+                    const checked = selectedFolderIds.has(f.id) ? 'checked' : '';
+                    html += '<label style="display: flex; align-items: center; gap: 8px; padding: 5px; cursor: pointer;">';
+                    html += '<input type="checkbox" class="sf-folder-checkbox" value="' + f.id + '" ' + checked + '>';
+                    html += '<span>📁 ' + escapeHtml(f.name) + '</span>';
+                    html += '</label>';
+                });
+                document.getElementById('editSuperFolderFolders').innerHTML = html;
+
+                document.getElementById('editSuperFolderOverlay').classList.add('active');
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        function closeEditSuperFolder() {
+            document.getElementById('editSuperFolderOverlay').classList.remove('active');
+            editingSuperFolderId = null;
+        }
+
+        async function confirmEditSuperFolder() {
+            if (!editingSuperFolderId) return;
+
+            const name = document.getElementById('editSuperFolderName').value.trim();
+            if (!name) {
+                alert('请输入名称');
+                return;
+            }
+
+            // 获取选中的文件夹
+            const checkboxes = document.querySelectorAll('.sf-folder-checkbox:checked');
+            const folderIds = Array.from(checkboxes).map(cb => cb.value);
+
+            try {
+                const data = await apiRequest('/api/super-folders/' + editingSuperFolderId, {
+                    method: 'PUT',
+                    body: JSON.stringify({ name, folder_ids: folderIds })
+                });
+
+                if (data.success) {
+                    showToast('已更新超级文件夹');
+                    closeEditSuperFolder();
+                    loadQueries();
+                } else {
+                    alert('更新失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 删除超级文件夹
+        async function deleteSuperFolder(sfId) {
+            if (!confirm('确认删除该超级文件夹？')) return;
+
+            try {
+                const data = await apiRequest('/api/super-folders/' + sfId, {
+                    method: 'DELETE'
+                });
+
+                if (data.success) {
+                    showToast('已删除超级文件夹');
+                    loadQueries();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 执行超级文件夹
+        async function executeSuperFolder(sfId) {
+            if (!confirm('确认执行该超级文件夹中的所有语句？')) return;
+
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+            const platforms = getSelectedPlatforms();
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">执行超级文件夹中...</p>';
+
+            document.getElementById('query').value = '[超级文件夹执行] 执行中...';
+
+            try {
+                const data = await apiRequest('/api/super-folders/' + sfId + '/execute', {
+                    method: 'POST',
+                    body: JSON.stringify({ fetchAll, maxPages, size: pageSize, platforms })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                // 更新平台查询框
+                if (data.combined_queries && typeof data.combined_queries === 'object') {
+                    document.getElementById('platformQueries').style.display = 'block';
+                    document.getElementById('fofaQuery').value = data.combined_queries.fofa || '';
+                    document.getElementById('hunterQuery').value = data.combined_queries.hunter || '';
+                    document.getElementById('quakeQuery').value = data.combined_queries.quake || '';
+                }
+
+                const resultCount = data.results ? data.results.length : 0;
+                document.getElementById('query').value = `[${data.super_folder_name || '超级文件夹'}] → ${resultCount} 条结果`;
+
+                handleSearchResponse(data);
+
+                // 关闭侧边栏
+                document.getElementById('queriesSidebar').classList.remove('open');
+                document.getElementById('overlay').classList.remove('active');
+                document.body.style.overflow = '';
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // 渲染文件夹列表
+        function renderFolders(folders, queries) {
+            const div = document.getElementById('folders-list');
+
+            if (!folders || folders.length === 0) {
+                div.innerHTML = '<p style="color: #999; padding: 10px; font-size: 13px;">暂无文件夹</p>';
+                return;
+            }
+
+            let html = '';
+            folders.forEach(folder => {
+                const folderQueries = queries.filter(q => q.folder_id === folder.id);
+                const isExpanded = expandedFolders.has(folder.id);
+
+                html += '<div class="folder-container" data-folder-id="' + folder.id + '">';
+                html += '<div class="folder-item">';
+                html += '<div class="folder-name" onclick="toggleFolder(\'' + folder.id + '\')">';
+                html += '<span class="folder-arrow">' + (isExpanded ? '▼' : '▶') + '</span>';
+                html += '<span>📁</span>';
+                html += '<span>' + folder.name + '</span>';
+                html += '<span style="color: #999; font-size: 12px;">(' + folderQueries.length + ')</span>';
+                html += '</div>';
+                html += '<div class="folder-actions">';
+                html += '<button onclick="executeFolder(\'' + folder.id + '\')" title="执行全部">▶执行</button>';
+                html += '<button onclick="editFolder(\'' + folder.id + '\', \'' + folder.name.replace(/'/g, "\\'") + '\')">编辑</button>';
+                html += '<button class="delete-btn" onclick="deleteFolder(\'' + folder.id + '\')">删除</button>';
+                html += '</div>';
+                html += '</div>';
+
+                // 文件夹内的语句
+                if (isExpanded && folderQueries.length > 0) {
+                    html += '<div class="folder-queries">';
+                    folderQueries.forEach(query => {
+                        html += renderQueryItem(query, true);
+                    });
+                    html += '</div>';
+                } else if (isExpanded) {
+                    html += '<div class="folder-queries"><p style="color: #999; padding: 10px; font-size: 12px;">空文件夹</p></div>';
+                }
+
+                html += '</div>';
+            });
+            div.innerHTML = html;
+
+            // 渲染完成后应用过滤
+            applyQueryFilter();
+        }
+
+        // 渲染单个语句项
+        function renderQueryItem(query, inFolder) {
+            let html = '<div class="query-item">';
+            html += '<div class="query-info">';
+            html += '<label style="display: flex; align-items: center; gap: 5px; cursor: pointer;">';
+            html += '<input type="checkbox" class="query-checkbox" value="' + query.id + '">';
+            html += '<strong style="font-size: 13px;">' + (query.name || '未命名') + '</strong>';
+            html += '</label>';
+            html += '<div style="font-size: 11px; color: #666; word-break: break-all; margin-left: 20px;">' + query.query + '</div>';
+            html += '</div>';
+            html += '<div class="query-actions">';
+            html += '<button onclick="executeSingleQuery(\'' + query.id + '\', \'' + (query.name || '').replace(/'/g, "\\'") + '\', \'' + query.query.replace(/'/g, "\\'").replace(/"/g, '&quot;') + '\')" style="background: #28a745;">执行</button>';
+            html += '<button onclick="editQuery(\'' + query.id + '\', \'' + (query.name || '').replace(/'/g, "\\'") + '\')">编辑</button>';
+            html += '<button onclick="showMoveQuery(\'' + query.id + '\', \'' + (query.name || '').replace(/'/g, "\\'") + '\')">移动</button>';
+            html += '<button class="delete-btn" onclick="deleteQuery(\'' + query.id + '\')">删除</button>';
+            html += '</div>';
+            html += '</div>';
+            return html;
+        }
+
+        // 渲染检索语句列表（只显示未分组的）
+        function renderQueries(queries) {
+            const div = document.getElementById('queries-list');
+            const ungrouped = queries.filter(q => !q.folder_id);
+
+            if (!ungrouped || ungrouped.length === 0) {
+                div.innerHTML = '<p style="color: #999; padding: 10px;">暂无未分组语句</p>';
+                return;
+            }
+
+            let html = '';
+            ungrouped.forEach(query => {
+                html += renderQueryItem(query, false);
+            });
+            div.innerHTML = html;
+        }
+
+        // 创建文件夹
+        function createFolder() {
+            document.getElementById('folderName').value = '';
+            document.getElementById('createFolderOverlay').classList.add('active');
+        }
+
+        // 关闭创建文件夹弹窗
+        function closeCreateFolder() {
+            document.getElementById('createFolderOverlay').classList.remove('active');
+        }
+
+        // 确认创建文件夹
+        async function confirmCreateFolder() {
+            const name = document.getElementById('folderName').value.trim();
+            if (!name) {
+                alert('请输入文件夹名称');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/folders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ name })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已创建文件夹');
+                    closeCreateFolder();
+                    loadQueries();
+                } else {
+                    alert('创建失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 删除文件夹
+        async function deleteFolder(folderId) {
+            if (!confirm('确认删除该文件夹？（文件夹内的语句不会被删除）')) return;
+
+            try {
+                const response = await fetch('/api/folders/' + folderId, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已删除文件夹');
+                    loadQueries();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 执行文件夹中的所有语句
+        async function executeFolder(folderId, skipConfirm = false) {
+            if (!skipConfirm && !confirm('执行该文件夹中的所有语句？')) return;
+
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+            const platforms = getSelectedPlatforms();
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">执行文件夹中...</p>';
+
+            // 在搜索框显示正在执行的文件夹
+            document.getElementById('query').value = '[文件夹执行]';
+
+            try {
+                const data = await apiRequest('/api/folders/' + folderId + '/execute', {
+                    method: 'POST',
+                    body: JSON.stringify({ fetchAll, maxPages, size: pageSize, platforms })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                // 更新平台查询框显示实际执行的语句
+                if (data.combined_queries && typeof data.combined_queries === 'object') {
+                    // 显示平台查询区域
+                    document.getElementById('platformQueries').style.display = 'block';
+
+                    // 填入各平台的合并语句
+                    document.getElementById('fofaQuery').value = data.combined_queries.fofa || '';
+                    document.getElementById('hunterQuery').value = data.combined_queries.hunter || '';
+                    document.getElementById('quakeQuery').value = data.combined_queries.quake || '';
+
+                    // 主搜索框显示文件夹名称
+                    const folderName = data.folder_name || '文件夹';
+                    document.getElementById('query').value = `[${folderName}] 批量执行完成`;
+                } else {
+                    const folderName = data.folder_name || '文件夹';
+                    document.getElementById('query').value = `[${folderName}]`;
+                }
+
+                lastSearchParams = { type: 'folder', folderId };
+                handleSearchResponse(data);
+
+                // 关闭侧边栏
+                document.getElementById('queriesSidebar').classList.remove('open');
+                document.getElementById('overlay').classList.remove('active');
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // 编辑文件夹名称
+        let editFolderId = null;
+        function editFolder(folderId, folderName) {
+            editFolderId = folderId;
+            document.getElementById('editNameTitle').textContent = '编辑文件夹名称';
+            document.getElementById('editNameInput').value = folderName;
+            document.getElementById('editNameOverlay').classList.add('active');
+        }
+
+        // 移动文件夹到超级文件夹
+        async function showMoveFolder(folderId) {
+            try {
+                const data = await apiRequest('/api/super-folders');
+                if (!data.success) return;
+
+                const superFolders = data.data || [];
+                if (superFolders.length === 0) {
+                    alert('没有超级文件夹，请先创建一个');
+                    return;
+                }
+
+                let options = '<option value="">移出超级文件夹</option>';
+                superFolders.forEach(sf => {
+                    options += '<option value="' + sf.id + '">' + escapeHtml(sf.name) + '</option>';
+                });
+
+                const selectHtml = '<select id="moveFolderToSuper" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 5px;">' + options + '</select>';
+
+                // 使用 confirm 对话框
+                const sfName = prompt('选择要移动到的超级文件夹（输入超级文件夹名称，或留空移出）：\n\n可选：' + superFolders.map(sf => sf.name).join(', '));
+
+                if (sfName === null) return; // 取消
+
+                let targetSfId = null;
+                if (sfName.trim()) {
+                    const targetSf = superFolders.find(sf => sf.name === sfName.trim());
+                    if (!targetSf) {
+                        alert('未找到该超级文件夹');
+                        return;
+                    }
+                    targetSfId = targetSf.id;
+                }
+
+                // 更新超级文件夹
+                if (targetSfId) {
+                    const sfData = superFolders.find(sf => sf.id === targetSfId);
+                    const folderIds = sfData.folder_ids || [];
+                    if (!folderIds.includes(folderId)) {
+                        folderIds.push(folderId);
+                        await apiRequest('/api/super-folders/' + targetSfId, {
+                            method: 'PUT',
+                            body: JSON.stringify({ folder_ids: folderIds })
+                        });
+                    }
+                    showToast('已移动到超级文件夹');
+                }
+
+                loadQueries();
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 编辑语句名称
+        let editQueryId = null;
+        function editQuery(queryId, queryName) {
+            editQueryId = queryId;
+            document.getElementById('editNameTitle').textContent = '编辑语句名称';
+            document.getElementById('editNameInput').value = queryName;
+            document.getElementById('editNameOverlay').classList.add('active');
+        }
+
+        // 关闭编辑名称弹窗
+        function closeEditName() {
+            document.getElementById('editNameOverlay').classList.remove('active');
+            editFolderId = null;
+            editQueryId = null;
+        }
+
+        // 确认编辑名称
+        async function confirmEditName() {
+            const newName = document.getElementById('editNameInput').value.trim();
+            if (!newName) {
+                alert('名称不能为空');
+                return;
+            }
+
+            try {
+                let url, body;
+                if (editFolderId) {
+                    url = '/api/folders/' + editFolderId;
+                    body = { name: newName };
+                } else if (editQueryId) {
+                    url = '/api/queries/' + editQueryId;
+                    body = { name: newName };
+                } else {
+                    return;
+                }
+
+                const response = await fetch(url, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已更新名称');
+                    closeEditName();
+                    loadQueries();
+                } else {
+                    alert('更新失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 显示移动语句弹窗
+        async function showMoveQuery(queryId, queryName) {
+            document.getElementById('moveQueryInfo').innerHTML = '<strong>语句:</strong> ' + queryName;
+            document.getElementById('moveQueryOverlay').classList.add('active');
+
+            // 加载文件夹列表到下拉框
+            try {
+                const response = await fetch('/api/folders', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+
+                const select = document.getElementById('moveToFolder');
+                select.innerHTML = '<option value="">未分组</option>';
+
+                if (data.success && data.data) {
+                    data.data.forEach(folder => {
+                        select.innerHTML += '<option value="' + folder.id + '">' + folder.name + '</option>';
+                    });
+                }
+
+                // 保存当前要移动的语句 ID
+                select.dataset.queryId = queryId;
+            } catch (error) {
+                console.error('加载文件夹失败:', error);
+            }
+        }
+
+        // 关闭移动语句弹窗
+        function closeMoveQuery() {
+            document.getElementById('moveQueryOverlay').classList.remove('active');
+        }
+
+        // 确认移动语句
+        async function confirmMoveQuery() {
+            const select = document.getElementById('moveToFolder');
+            const queryId = select.dataset.queryId;
+            const folderId = select.value || null;
+
+            try {
+                const response = await fetch('/api/queries/' + queryId + '/move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ folderId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已移动语句');
+                    closeMoveQuery();
+                    loadQueries();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 删除检索语句
+        async function deleteQuery(queryId) {
+            if (!confirm('确认删除该语句？')) return;
+
+            try {
+                const response = await fetch('/api/queries/' + queryId, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('已删除语句');
+                    loadQueries();
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 批量执行选中语句
+        async function batchExecute() {
+            const checkboxes = document.querySelectorAll('.query-checkbox:checked');
+            const queryIds = Array.from(checkboxes).map(cb => cb.value);
+
+            if (queryIds.length === 0) {
+                alert('请先选择要执行的语句');
+                return;
+            }
+
+            await executeBatchQueries(queryIds);
+        }
+
+        // 批量执行所有语句
+        async function batchExecuteAll() {
+            if (!confirm('确认执行所有保存的语句？')) return;
+            await executeBatchQueries([]);
+        }
+
+        // 批量删除选中语句
+        async function batchDelete() {
+            const checkboxes = document.querySelectorAll('.query-checkbox:checked');
+            const queryIds = Array.from(checkboxes).map(cb => cb.value);
+
+            if (queryIds.length === 0) {
+                alert('请先选择要删除的语句');
+                return;
+            }
+
+            if (!confirm(`确认删除选中的 ${queryIds.length} 条语句？`)) return;
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            for (const queryId of queryIds) {
+                try {
+                    const data = await apiRequest(`/api/queries/${queryId}`, {
+                        method: 'DELETE'
+                    });
+                    if (data.success) {
+                        successCount++;
+                    } else {
+                        errorCount++;
+                    }
+                } catch (error) {
+                    errorCount++;
+                }
+            }
+
+            showToast(`删除完成：成功 ${successCount} 条，失败 ${errorCount} 条`);
+            loadQueries();
+        }
+
+        // 批量移动选中语句到文件夹
+        async function batchMove() {
+            const checkboxes = document.querySelectorAll('.query-checkbox:checked');
+            const queryIds = Array.from(checkboxes).map(cb => cb.value);
+
+            if (queryIds.length === 0) {
+                alert('请先选择要移动的语句');
+                return;
+            }
+
+            // 加载文件夹列表到下拉框
+            try {
+                const data = await apiRequest('/api/folders');
+                const select = document.getElementById('batchMoveToFolder');
+                select.innerHTML = '<option value="">未分组</option>';
+
+                if (data.success && data.data) {
+                    data.data.forEach(folder => {
+                        select.innerHTML += `<option value="${folder.id}">${folder.name}</option>`;
+                    });
+                }
+
+                // 保存要移动的语句 ID
+                select.dataset.queryIds = JSON.stringify(queryIds);
+                document.getElementById('batchMoveOverlay').classList.add('active');
+            } catch (error) {
+                alert('加载文件夹失败: ' + error.message);
+            }
+        }
+
+        // 关闭批量移动弹窗
+        function closeBatchMove() {
+            document.getElementById('batchMoveOverlay').classList.remove('active');
+        }
+
+        // 确认批量移动
+        async function confirmBatchMove() {
+            const select = document.getElementById('batchMoveToFolder');
+            const queryIds = JSON.parse(select.dataset.queryIds || '[]');
+            const folderId = select.value || null;
+
+            if (queryIds.length === 0) return;
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            for (const queryId of queryIds) {
+                try {
+                    const data = await apiRequest(`/api/queries/${queryId}/move`, {
+                        method: 'POST',
+                        body: JSON.stringify({ folderId })
+                    });
+                    if (data.success) {
+                        successCount++;
+                    } else {
+                        errorCount++;
+                    }
+                } catch (error) {
+                    errorCount++;
+                }
+            }
+
+            showToast(`移动完成：成功 ${successCount} 条，失败 ${errorCount} 条`);
+            closeBatchMove();
+            loadQueries();
+        }
+
+        // 批量执行所有文件夹
+        async function executeAllFolders() {
+            if (!confirm('确认执行所有文件夹中的语句？')) return;
+
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+            const platforms = getSelectedPlatforms();
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">批量执行所有文件夹中...</p>';
+
+            // 在搜索框显示正在执行
+            document.getElementById('query').value = '[批量执行所有文件夹] 执行中...';
+
+            try {
+                const data = await apiRequest('/api/folders/execute-all', {
+                    method: 'POST',
+                    body: JSON.stringify({ fetchAll, maxPages, size: pageSize, platforms })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                // 更新平台查询框显示实际执行的语句
+                if (data.combined_queries && typeof data.combined_queries === 'object') {
+                    // 显示平台查询区域
+                    document.getElementById('platformQueries').style.display = 'block';
+
+                    // 填入各平台的合并语句
+                    document.getElementById('fofaQuery').value = data.combined_queries.fofa || '';
+                    document.getElementById('hunterQuery').value = data.combined_queries.hunter || '';
+                    document.getElementById('quakeQuery').value = data.combined_queries.quake || '';
+                }
+
+                // 更新搜索框显示执行结果
+                const resultCount = data.results ? data.results.length : 0;
+                document.getElementById('query').value = `[批量执行所有文件夹] → ${resultCount} 条结果`;
+
+                handleSearchResponse(data);
+
+                // 关闭侧边栏
+                document.getElementById('queriesSidebar').classList.remove('open');
+                document.getElementById('overlay').classList.remove('active');
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // 执行批量查询
+        async function executeBatchQueries(queryIds) {
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+            const platforms = getSelectedPlatforms();
+
+            // 在搜索框显示正在执行的语句数量
+            const queryCount = queryIds.length || '所有';
+            document.getElementById('query').value = `[批量执行] ${queryCount} 条语句...`;
+
+            lastSearchParams = { type: 'batch', queryIds, fetchAll, maxPages, size: pageSize };
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">批量执行中...</p>';
+
+            try {
+                const data = await apiRequest('/api/queries/batch', {
+                    method: 'POST',
+                    body: JSON.stringify({ queryIds, fetchAll, maxPages, size: pageSize, platforms })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                // 更新平台查询框显示实际执行的语句
+                if (data.combined_queries && typeof data.combined_queries === 'object') {
+                    // 显示平台查询区域
+                    document.getElementById('platformQueries').style.display = 'block';
+
+                    // 填入各平台的合并语句
+                    document.getElementById('fofaQuery').value = data.combined_queries.fofa || '';
+                    document.getElementById('hunterQuery').value = data.combined_queries.hunter || '';
+                    document.getElementById('quakeQuery').value = data.combined_queries.quake || '';
+
+                    // 主搜索框显示批量执行信息
+                    const resultCount = data.results ? data.results.length : 0;
+                    document.getElementById('query').value = `[批量执行] ${queryCount} 条语句 → ${resultCount} 条结果`;
+                } else {
+                    const resultCount = data.results ? data.results.length : 0;
+                    document.getElementById('query').value = `[批量执行] ${queryCount} 条语句 → ${resultCount} 条结果`;
+                }
+
+                handleSearchResponse(data);
+
+                // 关闭侧边栏
+                document.getElementById('queriesSidebar').classList.remove('open');
+                document.getElementById('overlay').classList.remove('active');
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // 执行单个查询
+        async function executeSingleQuery(queryId, queryName, queryStr) {
+            // 在搜索框显示正在执行的语句
+            document.getElementById('query').value = queryStr;
+
+            // 使用批量执行接口执行单个语句
+            await executeBatchQueries([queryId]);
+        }
+
+        // 执行修改后的平台查询
+        async function executePlatformQueries() {
+            const fofaQuery = document.getElementById('fofaQuery').value.trim();
+            const hunterQuery = document.getElementById('hunterQuery').value.trim();
+            const quakeQuery = document.getElementById('quakeQuery').value.trim();
+
+            if (!fofaQuery && !hunterQuery && !quakeQuery) {
+                alert('请至少输入一个平台的查询语句');
+                return;
+            }
+
+            const fetchAll = document.getElementById('fetchAll').checked;
+            const maxPages = parseInt(document.getElementById('maxPages').value) || 10;
+            const pageSize = parseInt(document.getElementById('pageSize').value) || 100;
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p class="loading">执行中...</p>';
+
+            // 构造查询数据
+            const queries = [];
+            if (fofaQuery) queries.push({ query: fofaQuery, platforms: ['fofa'], name: 'FOFA查询' });
+            if (hunterQuery) queries.push({ query: hunterQuery, platforms: ['hunter'], name: 'Hunter查询' });
+            if (quakeQuery) queries.push({ query: quakeQuery, platforms: ['quake'], name: 'Quake查询' });
+
+            try {
+                const data = await apiRequest('/api/queries/batch', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        queries: queries,
+                        fetchAll: fetchAll,
+                        maxPages: maxPages,
+                        size: pageSize
+                    })
+                });
+
+                if (data.error) {
+                    resultsDiv.innerHTML = '<div class="error-msg">' + escapeHtml(data.error) + '</div>';
+                    return;
+                }
+
+                handleSearchResponse(data);
+            } catch (error) {
+                resultsDiv.innerHTML = '<div class="error-msg">请求失败: ' + escapeHtml(error.message) + '</div>';
+            }
+        }
+
+        // ==================== 邮件设置 ====================
+
+        // 切换邮件设置侧边栏
+        function toggleEmailSettings() {
+            togglePanel('emailSidebar', () => {
+                loadEmailConfig();
+                loadRecipients();
+            });
+        }
+
+        // 加载邮件配置
+        async function loadEmailConfig() {
+            try {
+                const data = await apiRequest('/api/email/config');
+                if (data.success) {
+                    const config = data.data;
+                    document.getElementById('emailEnabled').checked = config.enabled || false;
+                }
+            } catch (error) {
+                console.error('加载邮件配置失败:', error);
+            }
+        }
+
+        // 更新邮件配置（启用/禁用）
+        async function updateEmailConfig() {
+            const enabled = document.getElementById('emailEnabled').checked;
+            try {
+                await apiRequest('/api/email/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ enabled })
+                });
+                showToast(enabled ? '邮件通知已启用' : '邮件通知已禁用');
+            } catch (error) {
+                console.error('更新邮件配置失败:', error);
+            }
+        }
+
+        // 加载收件人列表
+        async function loadRecipients() {
+            try {
+                const data = await apiRequest('/api/email/recipients');
+                if (data.success) {
+                    renderRecipients(data.data || []);
+                }
+            } catch (error) {
+                console.error('加载收件人列表失败:', error);
+            }
+        }
+
+        // 渲染收件人列表
+        function renderRecipients(recipients) {
+            const div = document.getElementById('recipients-list');
+
+            if (!recipients || recipients.length === 0) {
+                div.innerHTML = '<p style="color: #999; padding: 10px; font-size: 12px;">暂无收件人</p>';
+                return;
+            }
+
+            let html = '';
+            recipients.forEach(email => {
+                html += '<div class="excluded-item">';
+                html += '<span style="word-break: break-all; font-size: 13px; flex: 1;">' + escapeHtml(email) + '</span>';
+                html += '<div style="display: flex; gap: 5px;">';
+                html += '<button onclick="sendTestEmail(\'' + email.replace(/'/g, "\\'") + '\')" style="padding: 2px 8px; font-size: 11px; background: #17a2b8; color: white; border: none; border-radius: 3px; cursor: pointer;">测试</button>';
+                html += '<button class="delete-btn" onclick="deleteRecipient(\'' + email.replace(/'/g, "\\'") + '\')">删除</button>';
+                html += '</div>';
+                html += '</div>';
+            });
+            div.innerHTML = html;
+        }
+
+        // 添加收件人
+        async function addRecipient() {
+            const emailInput = document.getElementById('newRecipient');
+            const email = emailInput.value.trim();
+
+            if (!email) {
+                alert('请输入邮箱地址');
+                return;
+            }
+
+            try {
+                const data = await apiRequest('/api/email/recipients', {
+                    method: 'POST',
+                    body: JSON.stringify({ email })
+                });
+
+                if (data.success) {
+                    showToast('已添加收件人');
+                    emailInput.value = '';
+                    renderRecipients(data.data || []);
+
+                    // 自动检测 SMTP 配置
+                    if (data.data && data.data.length === 1) {
+                        detectSmtpConfig(email);
+                    }
+                } else {
+                    alert('添加失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 删除收件人
+        async function deleteRecipient(email) {
+            try {
+                const data = await apiRequest('/api/email/recipients/' + encodeURIComponent(email), {
+                    method: 'DELETE'
+                });
+
+                if (data.success) {
+                    showToast('已删除收件人');
+                    renderRecipients(data.data || []);
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 发送测试邮件到指定收件人
+        async function sendTestEmail(email) {
+            try {
+                const data = await apiRequest('/api/email/test', {
+                    method: 'POST',
+                    body: JSON.stringify({ email: email })
+                });
+
+                if (data.success) {
+                    showToast('测试邮件已发送到 ' + email);
+                } else {
+                    alert('发送失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 自动检测 SMTP 配置
+        async function detectSmtpConfig(email) {
+            try {
+                const data = await apiRequest('/api/email/detect', {
+                    method: 'POST',
+                    body: JSON.stringify({ email })
+                });
+
+                if (data.success && data.data) {
+                    document.getElementById('smtpServer').value = data.data.smtp_server || '';
+                    document.getElementById('smtpPort').value = data.data.smtp_port || 465;
+                    document.getElementById('smtpSsl').value = data.data.use_ssl ? 'true' : 'false';
+                    showToast('已自动检测 SMTP 配置');
+                }
+            } catch (error) {
+                console.error('检测 SMTP 配置失败:', error);
+            }
+        }
+
+        // ==================== 定时任务设置 ====================
+
+        // 切换定时任务设置侧边栏
+        function toggleSchedulerSettings() {
+            togglePanel('schedulerSidebar', () => {
+                loadSchedulerConfig();
+                loadSchedulerHistory();
+            });
+        }
+
+        // 加载定时任务配置
+        async function loadSchedulerConfig() {
+            try {
+                const data = await apiRequest('/api/scheduler/config');
+                if (data.success) {
+                    const config = data.data;
+                    document.getElementById('schedulerEnabled').checked = config.enabled || false;
+                    document.getElementById('scheduleTime').value = config.schedule_time || '08:00';
+                    document.getElementById('lastRun').textContent = config.last_run ? new Date(config.last_run).toLocaleString() : '-';
+                    document.getElementById('nextRun').textContent = config.next_run ? new Date(config.next_run).toLocaleString() : '-';
+                }
+            } catch (error) {
+                console.error('加载定时任务配置失败:', error);
+            }
+        }
+
+        // 保存定时任务配置
+        async function saveSchedulerConfig() {
+            const config = {
+                enabled: document.getElementById('schedulerEnabled').checked,
+                schedule_time: document.getElementById('scheduleTime').value
+            };
+
+            try {
+                const data = await apiRequest('/api/scheduler/config', {
+                    method: 'POST',
+                    body: JSON.stringify(config)
+                });
+
+                if (data.success) {
+                    showToast('定时任务配置已保存');
+                    loadSchedulerConfig();
+                } else {
+                    alert('保存失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 更新定时任务配置（启用/禁用）
+        async function updateSchedulerConfig() {
+            const enabled = document.getElementById('schedulerEnabled').checked;
+            try {
+                await apiRequest('/api/scheduler/config', {
+                    method: 'POST',
+                    body: JSON.stringify({ enabled })
+                });
+                showToast(enabled ? '定时任务已启用' : '定时任务已禁用');
+                loadSchedulerConfig();
+            } catch (error) {
+                console.error('更新定时任务配置失败:', error);
+            }
+        }
+
+        // 立即触发定时任务
+        async function triggerScheduler() {
+            if (!confirm('确认立即执行定时任务？')) return;
+
+            try {
+                const data = await apiRequest('/api/scheduler/trigger', {
+                    method: 'POST'
+                });
+
+                if (data.success) {
+                    showToast('定时任务已触发，请稍候查看结果');
+                    // 延迟刷新历史
+                    setTimeout(loadSchedulerHistory, 5000);
+                } else {
+                    alert('触发失败: ' + (data.error || '未知错误'));
+                }
+            } catch (error) {
+                alert('操作失败: ' + error.message);
+            }
+        }
+
+        // 加载执行历史
+        async function loadSchedulerHistory() {
+            try {
+                const data = await apiRequest('/api/scheduler/history');
+                if (data.success) {
+                    renderSchedulerHistory(data.data || []);
+                }
+            } catch (error) {
+                console.error('加载执行历史失败:', error);
+            }
+        }
+
+        // 渲染执行历史
+        function renderSchedulerHistory(history) {
+            const div = document.getElementById('scheduler-history');
+
+            if (!history || history.length === 0) {
+                div.innerHTML = '<p style="color: #999; padding: 10px; font-size: 12px;">暂无执行记录</p>';
+                return;
+            }
+
+            let html = '';
+            history.forEach(entry => {
+                const time = new Date(entry.timestamp).toLocaleString();
+                html += '<div style="padding: 8px; border-bottom: 1px solid #eee; font-size: 12px;">';
+                html += '<div style="display: flex; justify-content: space-between;">';
+                html += '<span>' + time + '</span>';
+                html += '<span style="color: ' + (entry.new_assets > 0 ? '#dc3545' : '#28a745') + ';">' + entry.new_assets + ' 条新增</span>';
+                html += '</div>';
+                html += '<div style="color: #666; margin-top: 3px;">总结果: ' + entry.total_results + ' 条</div>';
+                html += '</div>';
+            });
+            div.innerHTML = html;
+        }
+
+        // 导出结果
+        function exportResults() {
+            if (allResults.length === 0) {
+                alert('没有可导出的数据');
+                return;
+            }
+
+            const rows = ['平台,IP,端口,主机,域名,标题,协议,服务器'];
+            allResults.forEach(item => {
+                const fields = [item.platform, item.ip, item.port, item.host, item.domain, item.title, item.protocol, item.server];
+                rows.push(fields.map(f => '"' + String(f || '').replace(/"/g, '""') + '"').join(','));
+            });
+
+            const blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'assets_' + new Date().toISOString().slice(0, 10) + '.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);  // 释放内存
+        }
+
+        // 回车搜索
+        document.getElementById('query').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                search();
+            }
+        });
+
+        // 点击确认框外部关闭
+        document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeConfirm();
+            }
+        });
+    </script>
+</body>
+</html>

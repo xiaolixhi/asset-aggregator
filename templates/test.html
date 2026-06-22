@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API 测试</title>
+</head>
+<body>
+    <h1>API 测试</h1>
+    <button onclick="testSearch()">测试搜索</button>
+    <pre id="result"></pre>
+
+    <script>
+        const token = '{{ token }}';
+
+        async function testSearch() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = '请求中...';
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        query: 'domain="example.com"',
+                        platforms: ['fofa'],
+                        page: 1,
+                        size: 10
+                    })
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.textContent = '错误: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

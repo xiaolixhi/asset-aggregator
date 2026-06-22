@@ -1,0 +1,31 @@
+# 敏感文件
+token.txt
+config.py
+excluded.json
+queries.json
+email_config.json
+scheduler_config.json
+search_history.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
